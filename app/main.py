@@ -1,11 +1,12 @@
 from contextlib import asynccontextmanager
+from typing import Annotated
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 
 from app import db
-from app.models import ReceiptRequest, VoidRequest
+from app.models import ReceiptRequest, VoidRequest, parse_iso_date
 from app.services import OUTPUT_DIR, build_context, render_receipt
 
 
@@ -71,6 +72,17 @@ def void_receipt(receipt_no: str, request: VoidRequest):
         if not db.void_receipt(receipt["id"], request.reason, conn):
             raise HTTPException(status_code=409, detail=f"Receipt {receipt_no} is already void")
         return db.find_receipts(receipt_no, conn=conn)[0]
+
+
+@app.get("/reports/donations")
+def donations_report(date_from: Annotated[str, Query(alias="from")], date_to: Annotated[str, Query(alias="to")]):
+    try:
+        start, end = parse_iso_date(date_from), parse_iso_date(date_to)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=f"from/to: {error}")
+    if start > end:
+        raise HTTPException(status_code=422, detail="'from' must not be after 'to'")
+    return {"from": date_from, "to": date_to, "payment_methods": db.donation_report(date_from, date_to)}
 
 
 def _generated_file(name: str):

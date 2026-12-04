@@ -150,3 +150,24 @@ def void_receipt(receipt_id, reason, conn):
         (reason, datetime.now().isoformat(), receipt_id),
     )
     return cur.rowcount == 1
+
+
+def donation_report(date_from, date_to, db_path=None):
+    """Count and total of active receipts per payment method, both dates included."""
+    conn = get_connection(db_path)
+    rows = conn.execute(
+        """
+        SELECT payment_method,
+               COUNT(*) AS receipt_count,
+               ROUND(SUM(total), 2) AS total_amount
+        FROM receipts
+        WHERE status = 'active'
+          -- records from before the migration only have created_at
+          AND COALESCE(donation_date, date(created_at)) BETWEEN ? AND ?
+        GROUP BY payment_method
+        ORDER BY payment_method
+        """,
+        (date_from, date_to),
+    ).fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
