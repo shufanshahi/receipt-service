@@ -93,3 +93,8 @@ Invalid requests return 422 naming the field; nothing is stored and no number is
 
 ### Tax exemption line (done)
 Optional `tax_certificate_no`. The template has a `{%p if %}` block directly under the donor line, so without a value no paragraph is produced.
+
+### Database migration (done)
+On startup `db.migrate` adds `status`, `void_reason`, `voided_at` and `donation_date` with `ALTER TABLE`, in one transaction. Existing values are not touched and old rows become `active`. A database that has rows is first copied to `receipts.db.bak-<timestamp>`. Running it again does nothing.
+- A unique index on `receipt_no` is created only when there are no duplicates (the production copy has some).
+- Old rows keep `donation_date` empty; it is not guessed.

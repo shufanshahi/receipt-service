@@ -40,7 +40,8 @@ def create_receipt(request: ReceiptRequest):
             receipt_no = db.next_receipt_number(conn=conn)
             ctx = build_context(data, receipt_no)
             path = render_receipt(ctx)
-            db.save_receipt(receipt_no, ctx["donor_name"], ctx["payment_method"], ctx["payable"], str(path), conn=conn)
+            db.save_receipt(receipt_no, ctx["donor_name"], ctx["payment_method"], ctx["payable"], str(path),
+                            conn=conn, donation_date=data["donation_date"])
     except BaseException:
         if path:
             path.unlink(missing_ok=True)

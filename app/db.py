@@ -30,6 +30,49 @@ def transaction(db_path=None):
         conn.close()
 
 
+# Columns added after the first release. Existing rows get status 'active'.
+NEW_COLUMNS = {
+    "status": "TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'void'))",
+    "void_reason": "TEXT",
+    "voided_at": "TEXT",
+    "donation_date": "TEXT",
+}
+
+
+def _missing_columns(conn):
+    existing = {row["name"] for row in conn.execute("PRAGMA table_info(receipts)")}
+    return [name for name in NEW_COLUMNS if name not in existing]
+
+
+def backup_database(db_path=None):
+    """Copy the database next to itself and return the path of the copy."""
+    source_path = Path(db_path or DB_PATH)
+    target_path = source_path.with_name(f"{source_path.name}.bak-{datetime.now():%Y%m%d-%H%M%S-%f}")
+    source = sqlite3.connect(source_path)
+    target = sqlite3.connect(target_path)
+    source.backup(target)
+    target.close()
+    source.close()
+    return target_path
+
+
+def migrate(db_path=None):
+    """Upgrade an old schema in place. Safe to run on every start."""
+    conn = get_connection(db_path)
+    needs_backup = bool(_missing_columns(conn)) and conn.execute("SELECT 1 FROM receipts LIMIT 1").fetchone()
+    conn.close()
+    if needs_backup:
+        backup_database(db_path)
+
+    with transaction(db_path) as conn:  # all columns or none
+        for name in _missing_columns(conn):
+            conn.execute(f"ALTER TABLE receipts ADD COLUMN {name} {NEW_COLUMNS[name]}")
+        # Old data may already contain repeated numbers; those must not stop the service.
+        duplicate = conn.execute("SELECT 1 FROM receipts GROUP BY receipt_no HAVING COUNT(*) > 1").fetchone()
+        if not duplicate:
+            conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_receipt_no ON receipts (receipt_no)")
+
+
 def init_db(db_path=None):
     conn = get_connection(db_path)
     conn.execute(
@@ -47,6 +90,7 @@ def init_db(db_path=None):
     )
     conn.commit()
     conn.close()
+    migrate(db_path)
 
 
 def next_receipt_number(db_path=None, conn=None):
@@ -67,12 +111,13 @@ def next_receipt_number(db_path=None, conn=None):
     return f"{PREFIX}{(row['last'] or 0) + 1}"
 
 
-def save_receipt(receipt_no, donor_name, payment_method, total, file_path, db_path=None, conn=None):
+def save_receipt(receipt_no, donor_name, payment_method, total, file_path, db_path=None, conn=None,
+                 donation_date=None):
     """Insert a receipt. With conn, the caller's transaction() does the commit."""
-    values = (receipt_no, donor_name, payment_method, total, file_path, datetime.now().isoformat())
+    values = (receipt_no, donor_name, payment_method, total, file_path, datetime.now().isoformat(), donation_date)
     sql = (
-        "INSERT INTO receipts (receipt_no, donor_name, payment_method, total, file_path, created_at) "
-        "VALUES (?, ?, ?, ?, ?, ?)"
+        "INSERT INTO receipts (receipt_no, donor_name, payment_method, total, file_path, created_at, donation_date) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?)"
     )
     if conn is not None:
         return conn.execute(sql, values).lastrowid
