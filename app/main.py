@@ -8,6 +8,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from app import db
 from app.models import ReceiptRequest, VoidRequest, parse_iso_date
 from app.services import OUTPUT_DIR, build_context, render_receipt
+from app.thanks import thank_you_note
 
 
 @asynccontextmanager
@@ -34,6 +35,8 @@ def health():
 @app.post("/receipts")
 def create_receipt(request: ReceiptRequest):
     data = request.model_dump()
+    # Written before the transaction: a slow API call must not hold the database lock.
+    data["thank_you_note"] = thank_you_note(data["donor_name"], [line["purpose"] for line in data["lines"]])
     path = None
     try:
         # One transaction: the number cannot be taken twice, and nothing is kept if a step fails.

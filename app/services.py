@@ -4,6 +4,7 @@ from pathlib import Path
 
 from docxtpl import DocxTemplate
 
+from app.thanks import FALLBACK
 from app.utils import (
     amount_in_words,
     apply_discount,
@@ -37,6 +38,7 @@ def build_context(data, receipt_no):
         "payment_method": data["payment_method"].upper(),
         "notes": (data.get("notes") or "").strip(),
         "lines": lines,
+        "thank_you_note": data.get("thank_you_note") or FALLBACK,
         "subtotal": format_money(subtotal),
         # 10.0 -> "10", 7.5 -> "7.5"; None keeps the Discount line out of the receipt
         "discount_percent": f"{data['discount_percent']:g}" if data.get("discount_percent") else None,

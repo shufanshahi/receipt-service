@@ -113,3 +113,8 @@ On startup `db.migrate` adds `status`, `void_reason`, `voided_at` and `donation_
 **Impact:** the number does not identify a donation, so finance and audit cannot reconcile it. Each new document overwrote the previous one, so at most the last donor's file survives: three donors' documents are lost. Line items are not stored, so they cannot be regenerated.
 **Repair:** `python -m scripts.repair_duplicates receipts.db` reports only; add `--apply` (service stopped) to back up and repair. The earliest record keeps 1000, the others get new numbers and keep the old one in `original_receipt_no`. No row is deleted and totals are unchanged. The shared file is renamed so it is no longer served. Finance should re-issue those four receipts.
 It is not run automatically, because renumbering issued financial documents needs a human decision. Totals created before these fixes could also be wrong (bugs 2, 3 and 12), but cannot be checked without line items, so they were not altered.
+
+## Bonus
+
+### AI thank-you note (done; not tried against the real API)
+`app/thanks.py` asks Claude (`claude-opus-5-5`, official `anthropic` SDK) for one sentence when `ANTHROPIC_API_KEY` is set. With no key, an error, a timeout (10 s), a refusal or an unsuitable reply (empty, too long, contains digits) the fixed sentence is used. Only the first name and purposes are sent. The call is made before the database transaction so it cannot block other requests. Tested with a fake client.

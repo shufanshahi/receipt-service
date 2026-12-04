@@ -4,6 +4,12 @@ from fastapi.testclient import TestClient
 from app import db, main, services
 
 
+@pytest.fixture(autouse=True)
+def no_llm_calls(monkeypatch):
+    """Tests never call a real API, even if the developer has a key set."""
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+
+
 @pytest.fixture
 def output_dir(tmp_path, monkeypatch):
     """Send generated files to a temporary folder."""
