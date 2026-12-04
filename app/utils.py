@@ -58,15 +58,20 @@ def _below_thousand(n):
     return " ".join(w for w in words if w)
 
 
+def _integer_in_words(n):
+    parts = []
+    for size, name in ((1_000_000_000, "Billion"), (1_000_000, "Million"), (1000, "Thousand")):
+        if n >= size:
+            parts.append(_integer_in_words(n // size) + " " + name)
+            n %= size
+    if n:
+        parts.append(_below_thousand(n))
+    return " ".join(parts)
+
+
 def amount_in_words(amount):
     """1050 -> 'Taka One Thousand Fifty Only' (paisa are ignored)."""
     n = int(amount)
     if n == 0:
         return "Taka Zero Only"
-    parts = []
-    if n >= 1000:
-        parts.append(_below_thousand(n // 1000) + " Thousand")
-        n %= 1000
-    if n:
-        parts.append(_below_thousand(n))
-    return "Taka " + " ".join(parts) + " Only"
+    return "Taka " + _integer_in_words(n) + " Only"

@@ -66,3 +66,8 @@
 - **Where:** `app/main.py`, `create_receipt`; `app/db.py`
 - **Why:** The number was read, then the file rendered, then the row inserted, with no lock. Two requests could read the same maximum, and the second file overwrote the first. A failed save also left an orphan file.
 - **How:** Read the number, render and insert inside one `BEGIN IMMEDIATE` transaction; on failure roll back and delete the file. Creation is therefore serialised, which is acceptable at this volume.
+
+### 14. Amount in words crashed from 1,000,000 (unreported)
+- **Where:** `app/utils.py`, `amount_in_words`
+- **Why:** Only thousands were handled, so `n // 1000` could reach 1000 or more and index past the end of `ONES`.
+- **How:** Handle Billion, Million and Thousand groups recursively (the same grouping as the printed figures).

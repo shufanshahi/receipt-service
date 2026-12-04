@@ -1,6 +1,7 @@
 import docx
 
 from app.services import build_context, render_receipt
+from app.utils import amount_in_words
 
 
 def make_data(**changes):
@@ -33,3 +34,9 @@ def test_printed_line_totals_add_up_to_the_subtotal():
     ctx = build_context(make_data(lines=[line, dict(line)]), "YASS-R-1")
     assert [(row["unit_amount"], row["line_total"]) for row in ctx["lines"]] == [("2.68", "5.36")] * 2
     assert ctx["subtotal"] == "10.72"
+
+
+def test_amount_in_words_for_millions_and_billions():
+    assert amount_in_words(1_000_000) == "Taka One Million Only"
+    assert amount_in_words(2_015_012) == "Taka Two Million Fifteen Thousand Twelve Only"
+    assert amount_in_words(1_000_000_005) == "Taka One Billion Five Only"
