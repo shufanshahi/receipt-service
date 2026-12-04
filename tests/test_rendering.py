@@ -45,3 +45,8 @@ def test_amount_in_words_for_millions_and_billions():
 def test_amount_in_words_includes_paisa():
     assert amount_in_words(12.5) == "Taka Twelve and Fifty Paisa Only"
     assert amount_in_words(0.05) == "Taka Zero and Five Paisa Only"
+
+
+def test_discount_percent_is_printed_without_a_trailing_zero(output_dir):
+    paragraphs, _ = render_text(make_data(discount_percent=10.0))
+    assert "Discount: 10%" in paragraphs

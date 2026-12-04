@@ -76,3 +76,8 @@
 - **Where:** `app/utils.py`, `amount_in_words`
 - **Why:** `int(amount)` dropped the fraction, so a receipt for 12.50 said only "Twelve". The old docstring shows this was intended, but a financial document should not state two different amounts.
 - **How:** Add `and ... Paisa` when the fraction is not zero. Whole amounts read as before.
+
+### 16. Receipt printed `Discount: 10.0%` (unreported)
+- **Where:** `app/services.py`, `build_context`
+- **Why:** The request model stores the percentage as a float and it was printed unformatted.
+- **How:** Format it with `:g`.

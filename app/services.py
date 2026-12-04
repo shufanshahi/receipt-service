@@ -37,7 +37,8 @@ def build_context(data, receipt_no):
         "notes": (data.get("notes") or "").strip(),
         "lines": lines,
         "subtotal": format_money(subtotal),
-        "discount_percent": data.get("discount_percent") or 0,
+        # 10.0 -> "10", 7.5 -> "7.5"; None keeps the Discount line out of the receipt
+        "discount_percent": f"{data['discount_percent']:g}" if data.get("discount_percent") else None,
         "payable": payable,
         "payable_display": format_money(payable),
         "payable_words": amount_in_words(payable),
