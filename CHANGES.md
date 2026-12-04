@@ -56,3 +56,8 @@
 - **Where:** `app/services.py`, `render_receipt`
 - **Why:** `docxtpl` does not escape values by default, so user text was inserted as raw Word XML: text was silently lost, the file could be corrupted, and a caller could inject their own content into a financial document.
 - **How:** Render with `autoescape=True`.
+
+### 12. Money rounded wrongly (2.675 became 2.67) (unreported)
+- **Where:** `app/utils.py`, money helpers
+- **Why:** Binary floats cannot hold 2.675 exactly (it is 2.67499999...), and `round()`/f-strings round that stored value.
+- **How:** Calculate with `Decimal(str(value))` and `ROUND_HALF_UP`. The unit amount is rounded before multiplying, so the printed figures always add up.

@@ -26,3 +26,10 @@ def test_special_characters_are_printed_literally(output_dir):
     paragraphs, rows = render_text(data)
     assert "Received with thanks from: A & B <C>" in paragraphs
     assert rows[1] == ["<Books> & pens", "2", "100.00", "200.00"]
+
+
+def test_printed_line_totals_add_up_to_the_subtotal():
+    line = {"purpose": "Fund", "amount": 2.675, "quantity": 2}
+    ctx = build_context(make_data(lines=[line, dict(line)]), "YASS-R-1")
+    assert [(row["unit_amount"], row["line_total"]) for row in ctx["lines"]] == [("2.68", "5.36")] * 2
+    assert ctx["subtotal"] == "10.72"

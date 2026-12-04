@@ -1,31 +1,39 @@
 """Money, date and wording helpers for donation receipts."""
 
 from datetime import datetime
+from decimal import ROUND_HALF_UP, Decimal
 
 ONES = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"]
 TEENS = ["Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"]
 TENS = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"]
 
 
+CENT = Decimal("0.01")
+
+
+def to_money(value):
+    """Round to 2 decimals, half up. str() keeps 2.675 as typed, not 2.67499999..."""
+    return Decimal(str(value)).quantize(CENT, rounding=ROUND_HALF_UP)
+
+
 def line_total(line):
     """Total for one receipt line (amount x quantity)."""
-    return line["amount"] * line["quantity"]
+    return float(to_money(line["amount"]) * line["quantity"])
 
 
 def calculate_subtotal(lines):
-    return sum(line_total(l) for l in lines)
+    return float(sum(to_money(line_total(l)) for l in lines))
 
 
 def apply_discount(subtotal, discount_percent):
     """Return the amount payable after the discount, rounded to 2 decimals."""
-    if not discount_percent:
-        return round(subtotal, 2)
-    return round(subtotal * (100 - discount_percent) / 100, 2)
+    percent = Decimal(str(discount_percent or 0))
+    return float(to_money(Decimal(str(subtotal)) * (100 - percent) / 100))
 
 
 def format_money(amount):
     """1500.5 -> '1,500.50'"""
-    return f"{amount:,.2f}"
+    return f"{to_money(amount):,.2f}"
 
 
 def parse_date(date_string):
