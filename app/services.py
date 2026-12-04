@@ -47,7 +47,7 @@ def build_context(data, receipt_no):
 def render_receipt(ctx):
     OUTPUT_DIR.mkdir(exist_ok=True)
     doc = DocxTemplate(str(TEMPLATE_PATH))
-    doc.render(ctx)
+    doc.render(ctx, autoescape=True)  # donor text must not be read as Word XML
     out = OUTPUT_DIR / f"{ctx['receipt_no']}.docx"
     doc.save(str(out))
     return out

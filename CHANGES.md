@@ -51,3 +51,8 @@
 - **Where:** `app/main.py`, `get_file`
 - **Why:** The caller's `name` was joined to the output folder unchecked, so `../receipts.db` (all donor data) or an absolute path such as `/etc/passwd` was returned.
 - **How:** Resolve the path and serve it only if it is an existing `.docx` directly inside `output/`; otherwise 404. The URL format used by the website is unchanged.
+
+### 11. SECURITY/INTEGRITY: `&`, `<`, `>` in input damaged the document (unreported)
+- **Where:** `app/services.py`, `render_receipt`
+- **Why:** `docxtpl` does not escape values by default, so user text was inserted as raw Word XML: text was silently lost, the file could be corrupted, and a caller could inject their own content into a financial document.
+- **How:** Render with `autoescape=True`.
