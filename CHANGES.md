@@ -21,3 +21,8 @@
 - **Where:** `app/utils.py`, `parse_date`
 - **Why:** The format was `%Y-%d-%m`, so day and month were swapped: days above 12 raised an error and the others printed a different date.
 - **How:** Parse with `%Y-%m-%d`.
+
+### 5. Amount in words crashed for 12, 1,015 and similar
+- **Where:** `app/utils.py`, `_below_thousand`
+- **Why:** `TEENS` was defined but never used, so 10-19 fell through to `ONES[n]`, which only has indexes 0-9 (`IndexError`).
+- **How:** Added a branch that takes the word from `TEENS`.
