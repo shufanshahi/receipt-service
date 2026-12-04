@@ -1,6 +1,6 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 
 from app import db
@@ -37,7 +37,19 @@ def receipts():
     return db.list_receipts()
 
 
+def _generated_file(name: str):
+    """Return the path of a receipt inside the output folder, or raise 404."""
+    try:
+        path = (OUTPUT_DIR / name).resolve()  # resolve() removes "..", follows links
+        if path.parent == OUTPUT_DIR.resolve() and path.suffix == ".docx" and path.is_file():
+            return path
+    except (OSError, ValueError):  # over-long name or embedded null byte
+        pass
+    raise HTTPException(status_code=404, detail="File not found")
+
+
 @app.get("/files")
 def get_file(name: str):
     """Download a generated receipt by its file name, e.g. /files?name=YASS-R-12.docx"""
-    return FileResponse(OUTPUT_DIR / name)
+    path = _generated_file(name)
+    return FileResponse(path, filename=path.name)

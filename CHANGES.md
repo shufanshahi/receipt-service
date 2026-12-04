@@ -46,3 +46,8 @@
 - **Where:** `app/services.py`, `build_context`
 - **Why:** Results were cached by donor name alone, so a second donation (or another donor with the same name) got the cached amounts, date and lines.
 - **How:** Removed the cache; building the context is cheap.
+
+### 10. SECURITY: `/files` could read any file on the server (unreported)
+- **Where:** `app/main.py`, `get_file`
+- **Why:** The caller's `name` was joined to the output folder unchecked, so `../receipts.db` (all donor data) or an absolute path such as `/etc/passwd` was returned.
+- **How:** Resolve the path and serve it only if it is an existing `.docx` directly inside `output/`; otherwise 404. The URL format used by the website is unchanged.
