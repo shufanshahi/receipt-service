@@ -77,4 +77,5 @@ class ReceiptRequest(BaseModel):
     discount_percent: float = Field(0, ge=0, le=50, allow_inf_nan=False)
     notes: OptionalText = None
     tax_certificate_no: OptionalText = None
+    include_pdf: bool = False
     lines: List[Line] = Field(min_length=1)

@@ -118,3 +118,6 @@ It is not run automatically, because renumbering issued financial documents need
 
 ### AI thank-you note (done; not tried against the real API)
 `app/thanks.py` asks Claude (`claude-opus-5-5`, official `anthropic` SDK) for one sentence when `ANTHROPIC_API_KEY` is set. With no key, an error, a timeout (10 s), a refusal or an unsuitable reply (empty, too long, contains digits) the fixed sentence is used. Only the first name and purposes are sent. The call is made before the database transaction so it cannot block other requests. Tested with a fake client.
+
+### Optional PDF (done)
+Send `"include_pdf": true` to `POST /receipts`; the response then has `pdf`, downloadable with `/files?name=<number>.pdf`. Requires LibreOffice on the server. The receipt is committed first, so a failed conversion returns `"pdf": null` and the receipt still exists. Conversions run one at a time (within one server process).

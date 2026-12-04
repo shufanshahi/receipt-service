@@ -7,6 +7,7 @@ from fastapi.responses import FileResponse, JSONResponse
 
 from app import db
 from app.models import ReceiptRequest, VoidRequest, parse_iso_date
+from app.pdf import convert_to_pdf
 from app.services import OUTPUT_DIR, build_context, render_receipt
 from app.thanks import thank_you_note
 
@@ -50,7 +51,12 @@ def create_receipt(request: ReceiptRequest):
         if path:
             path.unlink(missing_ok=True)
         raise
-    return {"receipt_no": receipt_no, "payable": ctx["payable_display"], "file": str(path)}
+    response = {"receipt_no": receipt_no, "payable": ctx["payable_display"], "file": str(path)}
+    if request.include_pdf:
+        # After the commit: a failed conversion must not lose the issued receipt.
+        pdf_path = convert_to_pdf(path)
+        response["pdf"] = str(pdf_path) if pdf_path else None
+    return response
 
 
 @app.get("/receipts")
@@ -99,7 +105,7 @@ def _generated_file(name: str):
     """Return the path of a receipt inside the output folder, or raise 404."""
     try:
         path = (OUTPUT_DIR / name).resolve()  # resolve() removes "..", follows links
-        if path.parent == OUTPUT_DIR.resolve() and path.suffix == ".docx" and path.is_file():
+        if path.parent == OUTPUT_DIR.resolve() and path.suffix in (".docx", ".pdf") and path.is_file():
             return path
     except (OSError, ValueError):  # over-long name or embedded null byte
         pass
