@@ -5,7 +5,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 
 from app import db
-from app.models import ReceiptRequest
+from app.models import ReceiptRequest, VoidRequest
 from app.services import OUTPUT_DIR, build_context, render_receipt
 
 
@@ -52,6 +52,25 @@ def create_receipt(request: ReceiptRequest):
 @app.get("/receipts")
 def receipts():
     return db.list_receipts()
+
+
+def _single_receipt(receipt_no, conn=None):
+    """Return the one record with this number, or raise 404 / 409."""
+    rows = db.find_receipts(receipt_no, conn=conn)
+    if not rows:
+        raise HTTPException(status_code=404, detail=f"Receipt {receipt_no} not found")
+    if len(rows) > 1:
+        raise HTTPException(status_code=409, detail=f"{len(rows)} records share {receipt_no}; repair the data first")
+    return rows[0]
+
+
+@app.post("/receipts/{receipt_no}/void")
+def void_receipt(receipt_no: str, request: VoidRequest):
+    with db.transaction() as conn:
+        receipt = _single_receipt(receipt_no, conn)
+        if not db.void_receipt(receipt["id"], request.reason, conn):
+            raise HTTPException(status_code=409, detail=f"Receipt {receipt_no} is already void")
+        return db.find_receipts(receipt_no, conn=conn)[0]
 
 
 def _generated_file(name: str):

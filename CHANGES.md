@@ -98,3 +98,6 @@ Optional `tax_certificate_no`. The template has a `{%p if %}` block directly und
 On startup `db.migrate` adds `status`, `void_reason`, `voided_at` and `donation_date` with `ALTER TABLE`, in one transaction. Existing values are not touched and old rows become `active`. A database that has rows is first copied to `receipts.db.bak-<timestamp>`. Running it again does nothing.
 - A unique index on `receipt_no` is created only when there are no duplicates (the production copy has some).
 - Old rows keep `donation_date` empty; it is not guessed.
+
+### Voiding (done)
+`POST /receipts/{receipt_no}/void` with `{"reason": "..."}`: 200 with the updated record, 404 unknown, 409 already void, 422 missing reason. The row is kept, so its number can never be issued again. A number shared by several legacy records also returns 409, because it is unclear which donor is meant.

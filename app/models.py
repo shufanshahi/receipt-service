@@ -65,6 +65,10 @@ class Line(BaseModel):
     quantity: int = Field(1, ge=1, le=10_000)
 
 
+class VoidRequest(BaseModel):
+    reason: RequiredText
+
+
 class ReceiptRequest(BaseModel):
     donor_name: RequiredText
     email: Annotated[Optional[str], AfterValidator(_email)] = None

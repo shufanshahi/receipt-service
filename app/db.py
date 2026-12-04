@@ -132,8 +132,21 @@ def list_receipts(db_path=None):
     return [dict(r) for r in rows]
 
 
-def get_receipt(receipt_no, db_path=None):
-    conn = get_connection(db_path)
-    row = conn.execute("SELECT * FROM receipts WHERE receipt_no = ?", (receipt_no,)).fetchone()
-    conn.close()
-    return dict(row) if row else None
+def find_receipts(receipt_no, db_path=None, conn=None):
+    """All records with this number (legacy data can hold more than one)."""
+    own = conn is None
+    if own:
+        conn = get_connection(db_path)
+    rows = conn.execute("SELECT * FROM receipts WHERE receipt_no = ? ORDER BY id", (receipt_no,)).fetchall()
+    if own:
+        conn.close()
+    return [dict(r) for r in rows]
+
+
+def void_receipt(receipt_id, reason, conn):
+    """Mark one record void. Returns False if it was not active. The row is never deleted."""
+    cur = conn.execute(
+        "UPDATE receipts SET status = 'void', void_reason = ?, voided_at = ? WHERE id = ? AND status = 'active'",
+        (reason, datetime.now().isoformat(), receipt_id),
+    )
+    return cur.rowcount == 1
