@@ -85,6 +85,13 @@ def donations_report(date_from: Annotated[str, Query(alias="from")], date_to: An
     return {"from": date_from, "to": date_to, "payment_methods": db.donation_report(date_from, date_to)}
 
 
+@app.get("/receipts/{receipt_no}/download")
+def download_receipt(receipt_no: str):
+    _single_receipt(receipt_no)  # must exist in the database
+    path = _generated_file(f"{receipt_no}.docx")
+    return FileResponse(path, filename=path.name)
+
+
 def _generated_file(name: str):
     """Return the path of a receipt inside the output folder, or raise 404."""
     try:

@@ -104,3 +104,6 @@ On startup `db.migrate` adds `status`, `void_reason`, `voided_at` and `donation_
 
 ### Finance report (done)
 `GET /reports/donations?from=&to=` groups and sums in SQL over `active` receipts, both dates included. It filters on the donation date; records from before the migration only have `created_at`, so that date is used for them. Payment methods with no receipts are not listed.
+
+### Download (done)
+`GET /receipts/{receipt_no}/download` looks the number up in the database, then serves `output/<number>.docx` through the same safety check as `/files`: 404 if the record or file is missing, 409 if several records share the number (the single file cannot be attributed to one donor). Voided receipts can still be downloaded and are not marked as void in the document.
