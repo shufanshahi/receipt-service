@@ -41,3 +41,8 @@
 - **Where:** `templates/receipt_template.docx`, line table
 - **Why:** The template used `{{ line.total }}` but the code provides `line_total`; Jinja renders an unknown name as empty text.
 - **How:** Renamed the tag to `{{ line.line_total }}`.
+
+### 9. A donor's later receipt showed their first donation (unreported)
+- **Where:** `app/services.py`, `build_context`
+- **Why:** Results were cached by donor name alone, so a second donation (or another donor with the same name) got the cached amounts, date and lines.
+- **How:** Removed the cache; building the context is cheap.
