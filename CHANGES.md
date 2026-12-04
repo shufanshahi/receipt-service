@@ -16,3 +16,8 @@
 - **Where:** `app/utils.py`, `apply_discount`
 - **Why:** It returned the discount itself (`subtotal * percent / 100`) instead of the amount left to pay.
 - **How:** Multiply by `(100 - percent) / 100`.
+
+### 4. Dates crashed or were wrong
+- **Where:** `app/utils.py`, `parse_date`
+- **Why:** The format was `%Y-%d-%m`, so day and month were swapped: days above 12 raised an error and the others printed a different date.
+- **How:** Parse with `%Y-%m-%d`.
