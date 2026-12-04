@@ -1,5 +1,6 @@
 __pycache__/
 *.pyc
+.pytest_cache/
 .venv/
 venv/
 receipts.db
@@ -9,4 +10,3 @@ output/*.pdf
 .agents/
 .claude/
 .vscode/
-
