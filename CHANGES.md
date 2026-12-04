@@ -107,3 +107,9 @@ On startup `db.migrate` adds `status`, `void_reason`, `voided_at` and `donation_
 
 ### Download (done)
 `GET /receipts/{receipt_no}/download` looks the number up in the database, then serves `output/<number>.docx` through the same safety check as `/files`: 404 if the record or file is missing, 409 if several records share the number (the single file cannot be attributed to one donor). Voided receipts can still be downloaded and are not marked as void in the document.
+
+## Data quality in `legacy_receipts.db` (repair script done)
+**Problem:** four records (ids 4-7: Nusrat Jahan, Kamal Uddin, Farzana Akter, Rahim Uddin) all have `YASS-R-1000` and the same file path (caused by bug 7).
+**Impact:** the number does not identify a donation, so finance and audit cannot reconcile it. Each new document overwrote the previous one, so at most the last donor's file survives: three donors' documents are lost. Line items are not stored, so they cannot be regenerated.
+**Repair:** `python -m scripts.repair_duplicates receipts.db` reports only; add `--apply` (service stopped) to back up and repair. The earliest record keeps 1000, the others get new numbers and keep the old one in `original_receipt_no`. No row is deleted and totals are unchanged. The shared file is renamed so it is no longer served. Finance should re-issue those four receipts.
+It is not run automatically, because renumbering issued financial documents needs a human decision. Totals created before these fixes could also be wrong (bugs 2, 3 and 12), but cannot be checked without line items, so they were not altered.
