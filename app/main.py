@@ -1,3 +1,5 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
 
@@ -5,9 +7,14 @@ from app import db
 from app.models import ReceiptRequest
 from app.services import OUTPUT_DIR, build_context, render_receipt
 
-app = FastAPI(title="Donation Receipt Service")
 
-db.init_db()
+@asynccontextmanager
+async def lifespan(app):
+    db.init_db()
+    yield
+
+
+app = FastAPI(title="Donation Receipt Service", lifespan=lifespan)
 
 
 @app.get("/health")
