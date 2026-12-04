@@ -70,8 +70,11 @@ def _integer_in_words(n):
 
 
 def amount_in_words(amount):
-    """1050 -> 'Taka One Thousand Fifty Only' (paisa are ignored)."""
-    n = int(amount)
-    if n == 0:
-        return "Taka Zero Only"
-    return "Taka " + _integer_in_words(n) + " Only"
+    """1050 -> 'Taka One Thousand Fifty Only'; 12.5 -> 'Taka Twelve and Fifty Paisa Only'."""
+    amount = to_money(amount)
+    taka = int(amount)
+    paisa = int((amount - taka) * 100)
+    words = "Taka " + (_integer_in_words(taka) or "Zero")
+    if paisa:
+        words += " and " + _below_thousand(paisa) + " Paisa"
+    return words + " Only"

@@ -40,3 +40,8 @@ def test_amount_in_words_for_millions_and_billions():
     assert amount_in_words(1_000_000) == "Taka One Million Only"
     assert amount_in_words(2_015_012) == "Taka Two Million Fifteen Thousand Twelve Only"
     assert amount_in_words(1_000_000_005) == "Taka One Billion Five Only"
+
+
+def test_amount_in_words_includes_paisa():
+    assert amount_in_words(12.5) == "Taka Twelve and Fifty Paisa Only"
+    assert amount_in_words(0.05) == "Taka Zero and Five Paisa Only"

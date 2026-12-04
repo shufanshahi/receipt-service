@@ -71,3 +71,8 @@
 - **Where:** `app/utils.py`, `amount_in_words`
 - **Why:** Only thousands were handled, so `n // 1000` could reach 1000 or more and index past the end of `ONES`.
 - **How:** Handle Billion, Million and Thousand groups recursively (the same grouping as the printed figures).
+
+### 15. Amount in words disagreed with the figure when there were paisa (unreported)
+- **Where:** `app/utils.py`, `amount_in_words`
+- **Why:** `int(amount)` dropped the fraction, so a receipt for 12.50 said only "Twelve". The old docstring shows this was intended, but a financial document should not state two different amounts.
+- **How:** Add `and ... Paisa` when the fraction is not zero. Whole amounts read as before.
