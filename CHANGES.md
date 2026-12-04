@@ -31,3 +31,8 @@
 - **Where:** `app/services.py`, `build_context`
 - **Why:** `notes` is optional and arrives as `None`, but `.strip()` was called on it directly.
 - **How:** Fall back to an empty string; the template then omits the Notes line.
+
+### 7. Same receipt number repeated after YASS-R-999
+- **Where:** `app/db.py`, `next_receipt_number`
+- **Why:** `MAX(receipt_no)` compared text, where `YASS-R-999` is greater than `YASS-R-1000`, so the answer was always 999 + 1.
+- **How:** Take the maximum of the numeric part, cast to integer.
