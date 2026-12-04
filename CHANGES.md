@@ -121,3 +121,17 @@ It is not run automatically, because renumbering issued financial documents need
 
 ### Optional PDF (done)
 Send `"include_pdf": true` to `POST /receipts`; the response then has `pdf`, downloadable with `/files?name=<number>.pdf`. Requires LibreOffice on the server. The receipt is committed first, so a failed conversion returns `"pdf": null` and the receipt still exists. Conversions run one at a time (within one server process).
+
+## Scope, assumptions and limits
+**Done:** all 8 reported bugs, further unreported bugs, the five extensions and the three bonus items.
+
+**Not done / known limits**
+- No authentication on any endpoint; `GET /receipts` shows every donor and server file paths.
+- Line items are still not stored, so a lost document cannot be rebuilt.
+- Voided receipts remain downloadable and the document is not marked void.
+- Legacy documents are not in this repository, so downloading old receipts returns 404.
+- The thank-you note was not tried against the real API (no key was used).
+
+**Running it**
+- Tests: `pytest`. New optional dependency use: `ANTHROPIC_API_KEY` (thank-you note), LibreOffice (PDF).
+- The first start on an old database upgrades it and leaves `receipts.db.bak-<timestamp>` next to it. Roll back by restoring that file.
