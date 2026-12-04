@@ -26,3 +26,8 @@
 - **Where:** `app/utils.py`, `_below_thousand`
 - **Why:** `TEENS` was defined but never used, so 10-19 fell through to `ONES[n]`, which only has indexes 0-9 (`IndexError`).
 - **How:** Added a branch that takes the word from `TEENS`.
+
+### 6. Receipt without notes crashed
+- **Where:** `app/services.py`, `build_context`
+- **Why:** `notes` is optional and arrives as `None`, but `.strip()` was called on it directly.
+- **How:** Fall back to an empty string; the template then omits the Notes line.
