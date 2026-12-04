@@ -25,10 +25,18 @@ def health():
 @app.post("/receipts")
 def create_receipt(request: ReceiptRequest):
     data = request.model_dump()
-    receipt_no = db.next_receipt_number()
-    ctx = build_context(data, receipt_no)
-    path = render_receipt(ctx)
-    db.save_receipt(receipt_no, ctx["donor_name"], ctx["payment_method"], ctx["payable"], str(path))
+    path = None
+    try:
+        # One transaction: the number cannot be taken twice, and nothing is kept if a step fails.
+        with db.transaction() as conn:
+            receipt_no = db.next_receipt_number(conn=conn)
+            ctx = build_context(data, receipt_no)
+            path = render_receipt(ctx)
+            db.save_receipt(receipt_no, ctx["donor_name"], ctx["payment_method"], ctx["payable"], str(path), conn=conn)
+    except BaseException:
+        if path:
+            path.unlink(missing_ok=True)
+        raise
     return {"receipt_no": receipt_no, "payable": ctx["payable_display"], "file": str(path)}
 
 

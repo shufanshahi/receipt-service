@@ -61,3 +61,8 @@
 - **Where:** `app/utils.py`, money helpers
 - **Why:** Binary floats cannot hold 2.675 exactly (it is 2.67499999...), and `round()`/f-strings round that stored value.
 - **How:** Calculate with `Decimal(str(value))` and `ROUND_HALF_UP`. The unit amount is rounded before multiplying, so the printed figures always add up.
+
+### 13. Simultaneous requests could get the same receipt number (unreported)
+- **Where:** `app/main.py`, `create_receipt`; `app/db.py`
+- **Why:** The number was read, then the file rendered, then the row inserted, with no lock. Two requests could read the same maximum, and the second file overwrote the first. A failed save also left an orphan file.
+- **How:** Read the number, render and insert inside one `BEGIN IMMEDIATE` transaction; on failure roll back and delete the file. Creation is therefore serialised, which is acceptable at this volume.

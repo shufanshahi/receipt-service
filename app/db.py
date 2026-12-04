@@ -1,6 +1,7 @@
 """SQLite storage for issued receipts."""
 
 import sqlite3
+from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 
@@ -9,9 +10,24 @@ PREFIX = "YASS-R-"
 
 
 def get_connection(db_path=None):
-    conn = sqlite3.connect(db_path or DB_PATH)
+    conn = sqlite3.connect(db_path or DB_PATH, timeout=30)  # wait for other writers
     conn.row_factory = sqlite3.Row
     return conn
+
+
+@contextmanager
+def transaction(db_path=None):
+    """Hold the database write lock; commit on success, roll back on any error."""
+    conn = get_connection(db_path)
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        yield conn
+        conn.commit()
+    except BaseException:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
 
 
 def init_db(db_path=None):
@@ -33,29 +49,35 @@ def init_db(db_path=None):
     conn.close()
 
 
-def next_receipt_number(db_path=None):
-    """Return the next receipt number, e.g. YASS-R-1001."""
-    conn = get_connection(db_path)
+def next_receipt_number(db_path=None, conn=None):
+    """Return the next receipt number, e.g. YASS-R-1001.
+
+    Pass the connection of an open transaction() so no one else can take the same number.
+    """
+    own = conn is None
+    if own:
+        conn = get_connection(db_path)
     # Compare the numeric part: as text, "YASS-R-999" sorts after "YASS-R-1000".
     row = conn.execute(
         "SELECT MAX(CAST(SUBSTR(receipt_no, ?) AS INTEGER)) AS last FROM receipts",
         (len(PREFIX) + 1,),
     ).fetchone()
-    conn.close()
+    if own:
+        conn.close()
     return f"{PREFIX}{(row['last'] or 0) + 1}"
 
 
-def save_receipt(receipt_no, donor_name, payment_method, total, file_path, db_path=None):
-    conn = get_connection(db_path)
-    cur = conn.execute(
+def save_receipt(receipt_no, donor_name, payment_method, total, file_path, db_path=None, conn=None):
+    """Insert a receipt. With conn, the caller's transaction() does the commit."""
+    values = (receipt_no, donor_name, payment_method, total, file_path, datetime.now().isoformat())
+    sql = (
         "INSERT INTO receipts (receipt_no, donor_name, payment_method, total, file_path, created_at) "
-        "VALUES (?, ?, ?, ?, ?, ?)",
-        (receipt_no, donor_name, payment_method, total, file_path, datetime.now().isoformat()),
+        "VALUES (?, ?, ?, ?, ?, ?)"
     )
-    conn.commit()
-    new_id = cur.lastrowid
-    conn.close()
-    return new_id
+    if conn is not None:
+        return conn.execute(sql, values).lastrowid
+    with transaction(db_path) as own:
+        return own.execute(sql, values).lastrowid
 
 
 def list_receipts(db_path=None):
