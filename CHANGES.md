@@ -36,3 +36,8 @@
 - **Where:** `app/db.py`, `next_receipt_number`
 - **Why:** `MAX(receipt_no)` compared text, where `YASS-R-999` is greater than `YASS-R-1000`, so the answer was always 999 + 1.
 - **How:** Take the maximum of the numeric part, cast to integer.
+
+### 8. Line Total column was empty
+- **Where:** `templates/receipt_template.docx`, line table
+- **Why:** The template used `{{ line.total }}` but the code provides `line_total`; Jinja renders an unknown name as empty text.
+- **How:** Renamed the tag to `{{ line.line_total }}`.
