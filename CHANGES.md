@@ -11,3 +11,8 @@
 - **Where:** `app/utils.py`, `line_total`
 - **Why:** It returned the unit amount and never used `quantity`; the subtotal is built on it, so the totals were wrong too.
 - **How:** Return `amount * quantity`.
+
+### 3. 10% discount showed only 10% of the amount
+- **Where:** `app/utils.py`, `apply_discount`
+- **Why:** It returned the discount itself (`subtotal * percent / 100`) instead of the amount left to pay.
+- **How:** Multiply by `(100 - percent) / 100`.
