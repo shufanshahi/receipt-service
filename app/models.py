@@ -72,4 +72,5 @@ class ReceiptRequest(BaseModel):
     payment_method: Annotated[str, AfterValidator(_payment_method)]  # cash, bkash or bank
     discount_percent: float = Field(0, ge=0, le=50, allow_inf_nan=False)
     notes: OptionalText = None
+    tax_certificate_no: OptionalText = None
     lines: List[Line] = Field(min_length=1)

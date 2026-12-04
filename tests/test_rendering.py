@@ -50,3 +50,16 @@ def test_amount_in_words_includes_paisa():
 def test_discount_percent_is_printed_without_a_trailing_zero(output_dir):
     paragraphs, _ = render_text(make_data(discount_percent=10.0))
     assert "Discount: 10%" in paragraphs
+
+
+def test_tax_certificate_line_is_directly_under_the_donor_name(output_dir):
+    paragraphs, _ = render_text(make_data(tax_certificate_no="NBR-TX-2026-0419"))
+    donor = paragraphs.index("Received with thanks from: Karim")
+    assert paragraphs[donor + 1] == "Tax Exemption Certificate No: NBR-TX-2026-0419"
+
+
+def test_no_tax_line_or_blank_line_without_a_certificate(output_dir):
+    paragraphs, _ = render_text(make_data())
+    donor = paragraphs.index("Received with thanks from: Karim")
+    assert paragraphs[donor + 1].startswith("Payment method:")
+    assert not any("Tax Exemption" in p or "None" in p for p in paragraphs)

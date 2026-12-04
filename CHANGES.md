@@ -90,3 +90,6 @@ Invalid requests return 422 naming the field; nothing is stored and no number is
 - Compatibility: `payment_method` is case-insensitive; a blank `email` or `notes` counts as not given.
 - A custom 422 handler was needed because FastAPI's default one returns 500 when the input contains `NaN`/`Infinity`.
 - "Not in the future" uses the server's local date.
+
+### Tax exemption line (done)
+Optional `tax_certificate_no`. The template has a `{%p if %}` block directly under the donor line, so without a value no paragraph is produced.
