@@ -81,3 +81,12 @@
 - **Where:** `app/services.py`, `build_context`
 - **Why:** The request model stores the percentage as a float and it was printed unformatted.
 - **How:** Format it with `:g`.
+
+## Extensions
+
+### Input validation (done)
+Invalid requests return 422 naming the field; nothing is stored and no number is used (`app/models.py`).
+- Besides the required rules: blank line purposes and unprintable control characters are rejected; amount is limited to 0.01 - 1,000,000,000 and quantity to 10,000.
+- Compatibility: `payment_method` is case-insensitive; a blank `email` or `notes` counts as not given.
+- A custom 422 handler was needed because FastAPI's default one returns 500 when the input contains `NaN`/`Infinity`.
+- "Not in the future" uses the server's local date.
